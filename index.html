@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conditionals Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f0e8;
+    --card: #ffffff;
+    --ink: #1a1a2e;
+    --muted: #8a8590;
+    --accent: #e63946;
+    --c0: #2ec4b6;
+    --c1: #3a86ff;
+    --c2: #ff9f1c;
+    --c3: #e63946;
+    --cmix: #7b2d8b;
+    --ok: #2ec4b6;
+    --fail: #e63946;
+    --radius: 16px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+    background-image: radial-gradient(circle at 20% 20%, rgba(58,134,255,0.06) 0%, transparent 50%),
+                      radial-gradient(circle at 80% 80%, rgba(230,57,70,0.05) 0%, transparent 50%);
+  }
+
+  /* HEADER */
+  .app-header {
+    width: 100%; max-width: 680px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .logo {
+    font-size: 13px; font-weight: 700; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--ink);
+  }
+
+  .logo span { color: var(--accent); }
+
+  .stats-bar {
+    display: flex; gap: 16px; align-items: center;
+  }
+
+  .stat {
+    font-family: 'Syne Mono', monospace;
+    font-size: 12px; color: var(--muted);
+  }
+
+  .stat strong { color: var(--ink); font-size: 14px; }
+
+  /* PROGRESS */
+  .progress-track {
+    width: 100%; max-width: 680px;
+    height: 6px;
+    background: rgba(0,0,0,0.08);
+    border-radius: 99px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--c1), var(--accent));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* MAIN CARD */
+  .card {
+    width: 100%; max-width: 680px;
+    background: var(--card);
+    border-radius: 24px;
+    padding: 40px 40px 32px;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.04);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--c0), var(--c1), var(--c2), var(--c3), var(--cmix));
+  }
+
+  .q-number {
+    font-family: 'Syne Mono', monospace;
+    font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .sentence {
+    font-size: clamp(18px, 3.5vw, 24px);
+    font-weight: 700; line-height: 1.45;
+    color: var(--ink);
+    margin-bottom: 12px;
+    min-height: 80px;
+    transition: opacity 0.3s;
+  }
+
+  .translation-hint {
+    font-size: 13px; color: var(--muted);
+    margin-bottom: 32px; font-weight: 400;
+    min-height: 20px;
+  }
+
+  /* BUTTONS GRID */
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .opt-btn {
+    position: relative;
+    background: var(--bg);
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s ease;
+    overflow: hidden;
+  }
+
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--ink);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+  }
+
+  .opt-btn:disabled { cursor: default; }
+
+  .opt-label {
+    display: block;
+    font-family: 'Syne Mono', monospace;
+    font-size: 10px; letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  .opt-name {
+    font-size: 14px; font-weight: 700;
+    color: var(--ink);
+  }
+
+  .opt-formula {
+    font-family: 'Syne Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+
+  /* color per type */
+  .opt-btn[data-type="0"] { --btn-color: var(--c0); }
+  .opt-btn[data-type="1"] { --btn-color: var(--c1); }
+  .opt-btn[data-type="2"] { --btn-color: var(--c2); }
+  .opt-btn[data-type="3"] { --btn-color: var(--c3); }
+  .opt-btn[data-type="mixed"] { --btn-color: var(--cmix); }
+
+  .opt-btn.correct {
+    background: color-mix(in srgb, var(--btn-color) 12%, white);
+    border-color: var(--btn-color);
+  }
+
+  .opt-btn.correct .opt-label,
+  .opt-btn.correct .opt-name,
+  .opt-btn.correct .opt-formula { color: var(--btn-color); }
+
+  .opt-btn.wrong {
+    background: rgba(230,57,70,0.07);
+    border-color: var(--fail);
+    opacity: 0.6;
+  }
+
+  .opt-btn.highlight-correct {
+    background: color-mix(in srgb, var(--btn-color) 12%, white);
+    border-color: var(--btn-color);
+    animation: pulse 0.5s ease;
+  }
+
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+  }
+
+  /* FEEDBACK */
+  .feedback {
+    min-height: 52px;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 14px; line-height: 1.6;
+    display: none;
+    margin-bottom: 20px;
+  }
+
+  .feedback.show { display: block; animation: fadeIn 0.25s ease; }
+  .feedback.ok { background: rgba(46,196,182,0.1); color: #1a7a72; }
+  .feedback.bad { background: rgba(230,57,70,0.08); color: #b52533; }
+
+  .feedback strong { font-weight: 700; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* NEXT BUTTON */
+  .next-btn {
+    width: 100%;
+    background: var(--ink);
+    color: #fff;
+    border: none; border-radius: var(--radius);
+    padding: 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    display: none;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .next-btn:hover { background: #2d2d4a; transform: translateY(-1px); }
+  .next-btn.show { display: block; animation: fadeIn 0.2s ease; }
+
+  /* SCORE STRIP */
+  .score-strip {
+    width: 100%; max-width: 680px;
+    display: flex; gap: 3px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .score-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.1);
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+
+  .score-dot.ok { background: var(--c0); }
+  .score-dot.fail { background: var(--c3); }
+
+  /* FINISH SCREEN */
+  .finish {
+    width: 100%; max-width: 680px;
+    background: var(--card);
+    border-radius: 24px;
+    padding: 56px 40px;
+    text-align: center;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.07);
+    display: none;
+  }
+
+  .finish.show { display: block; animation: fadeIn 0.4s ease; }
+
+  .finish-emoji { font-size: 64px; margin-bottom: 20px; }
+
+  .finish h2 {
+    font-size: clamp(24px, 5vw, 36px);
+    font-weight: 800; margin-bottom: 12px;
+  }
+
+  .finish p { color: var(--muted); font-size: 15px; margin-bottom: 32px; line-height: 1.6; }
+
+  .finish-score {
+    font-family: 'Syne Mono', monospace;
+    font-size: 52px; font-weight: 400;
+    color: var(--ink); margin-bottom: 6px;
+  }
+
+  .finish-score span { color: var(--accent); }
+
+  .restart-btn {
+    background: var(--ink); color: #fff;
+    border: none; border-radius: var(--radius);
+    padding: 16px 40px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer; letter-spacing: 1px;
+    transition: background 0.2s;
+  }
+  .restart-btn:hover { background: #2d2d4a; }
+
+  @media (max-width: 480px) {
+    .card { padding: 28px 22px 24px; }
+    .options { grid-template-columns: 1fr; }
+    .app-header { flex-direction: column; gap: 12px; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="logo">Conditionals <span>Trainer</span></div>
+  <div class="stats-bar">
+    <div class="stat">Вопрос: <strong id="qnum">1</strong>/100</div>
+    <div class="stat">✓ <strong id="correct-count">0</strong></div>
+    <div class="stat">✗ <strong id="wrong-count">0</strong></div>
+  </div>
+</div>
+
+<div class="progress-track">
+  <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+</div>
+
+<div class="card" id="quiz-card">
+  <div class="q-number" id="q-number">Предложение 1 из 100</div>
+  <div class="sentence" id="sentence"></div>
+  <div class="translation-hint" id="hint"></div>
+
+  <div class="options" id="options">
+    <button class="opt-btn" data-type="0" onclick="answer('0')">
+      <span class="opt-label">Zero</span>
+      <span class="opt-name">Нулевой</span>
+      <span class="opt-formula">if + Pres.Simple → Pres.Simple</span>
+    </button>
+    <button class="opt-btn" data-type="1" onclick="answer('1')">
+      <span class="opt-label">First</span>
+      <span class="opt-name">Первый</span>
+      <span class="opt-formula">if + Pres.Simple → will + V</span>
+    </button>
+    <button class="opt-btn" data-type="2" onclick="answer('2')">
+      <span class="opt-label">Second</span>
+      <span class="opt-name">Второй</span>
+      <span class="opt-formula">if + Past Simple → would + V</span>
+    </button>
+    <button class="opt-btn" data-type="3" onclick="answer('3')">
+      <span class="opt-label">Third</span>
+      <span class="opt-name">Третий</span>
+      <span class="opt-formula">if + Past Perfect → would have + V3</span>
+    </button>
+    <button class="opt-btn" data-type="mixed" onclick="answer('mixed')" style="grid-column:span 2">
+      <span class="opt-label">Mixed</span>
+      <span class="opt-name">Смешанный</span>
+      <span class="opt-formula">if + Past Perfect → would + V (прошлое → настоящее)</span>
+    </button>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">Следующее предложение →</button>
+</div>
+
+<div class="score-strip" id="score-strip"></div>
+
+<div class="finish" id="finish-screen">
+  <div class="finish-emoji" id="finish-emoji">🎉</div>
+  <div class="finish-score" id="finish-score"></div>
+  <h2 id="finish-title"></h2>
+  <p id="finish-desc"></p>
+  <button class="restart-btn" onclick="restart()">Начать заново</button>
+</div>
+
+<script>
+const SENTENCES = [
+  // ZERO (0) — universal truths, habits, facts
+  { ru: "Если воду нагреть до 100 градусов, она закипает.", en: "If you heat water to 100 degrees, it boils.", type: "0", hint: "Физический закон — всегда истина" },
+  { ru: "Если я не высыпаюсь, на следующий день у меня болит голова.", en: "If I don't sleep enough, I have a headache the next day.", type: "0", hint: "Регулярная привычка/следствие" },
+  { ru: "Если смешать синий и жёлтый, получается зелёный.", en: "If you mix blue and yellow, you get green.", type: "0", hint: "Постоянная истина" },
+  { ru: "Если металл нагревают, он расширяется.", en: "If metal is heated, it expands.", type: "0", hint: "Научный факт" },
+  { ru: "Если люди мало двигаются, они набирают вес.", en: "If people don't exercise, they gain weight.", type: "0", hint: "Общая истина о здоровье" },
+  { ru: "Если кошка голодна, она мяукает.", en: "If a cat is hungry, it meows.", type: "0", hint: "Регулярное поведение" },
+  { ru: "Если нажать на эту кнопку, экран гаснет.", en: "If you press this button, the screen turns off.", type: "0", hint: "Постоянная техническая функция" },
+  { ru: "Если дети не чистят зубы, у них появляется кариес.", en: "If children don't brush their teeth, they get cavities.", type: "0", hint: "Медицинский факт" },
+  { ru: "Если компания не инвестирует в рекламу, она теряет клиентов.", en: "If a company doesn't invest in advertising, it loses customers.", type: "0", hint: "Бизнес-правило" },
+  { ru: "Если в помещении нет вентиляции, воздух становится спёртым.", en: "If there is no ventilation in a room, the air becomes stuffy.", type: "0", hint: "Физическое явление" },
+
+  // FIRST (1) — real future possibilities
+  { ru: "Если завтра будет дождь, мы отменим поездку на природу.", en: "If it rains tomorrow, we will cancel the trip to the countryside.", type: "1", hint: "Реальный план на будущее" },
+  { ru: "Если ты позвонишь ей сегодня вечером, она обрадуется.", en: "If you call her tonight, she will be happy.", type: "1", hint: "Вероятное следствие" },
+  { ru: "Если он сдаст экзамен, родители купят ему велосипед.", en: "If he passes the exam, his parents will buy him a bicycle.", type: "1", hint: "Реальное вознаграждение" },
+  { ru: "Если ты не торопишься, мы можем зайти выпить кофе.", en: "If you're not in a hurry, we can stop for a coffee.", type: "1", hint: "Реальное предложение" },
+  { ru: "Если цены на нефть вырастут, это повлияет на всю экономику.", en: "If oil prices rise, it will affect the whole economy.", type: "1", hint: "Вероятный сценарий" },
+  { ru: "Если ты не ляжешь спать рано, завтра будешь чувствовать усталость.", en: "If you don't go to bed early, you will feel tired tomorrow.", type: "1", hint: "Предупреждение о последствии" },
+  { ru: "Если компания примет это предложение, мы начнём проект в феврале.", en: "If the company accepts this offer, we will start the project in February.", type: "1", hint: "Деловой план" },
+  { ru: "Если ты не запишешься заранее, все места будут заняты.", en: "If you don't book in advance, all the seats will be taken.", type: "1", hint: "Практическое предупреждение" },
+  { ru: "Если интернет не заработает, я не смогу отправить отчёт.", en: "If the internet doesn't work, I won't be able to send the report.", type: "1", hint: "Реальная проблема" },
+  { ru: "Если вы отправите заявку до пятницы, мы рассмотрим её в первую очередь.", en: "If you submit the application by Friday, we will consider it first.", type: "1", hint: "Официальное обещание" },
+  { ru: "Если погода улучшится к выходным, мы устроим барбекю.", en: "If the weather improves by the weekend, we will have a barbecue.", type: "1", hint: "Планирование при условии" },
+  { ru: "Если ты поможешь мне с переводом, я приготовлю ужин.", en: "If you help me with the translation, I will cook dinner.", type: "1", hint: "Обмен услугами" },
+
+  // SECOND (2) — unreal present / unlikely
+  { ru: "Если бы у меня было больше времени, я бы выучил японский язык.", en: "If I had more time, I would learn Japanese.", type: "2", hint: "Нереальное желание в настоящем" },
+  { ru: "Если бы она жила ближе, мы виделись бы гораздо чаще.", en: "If she lived closer, we would see each other much more often.", type: "2", hint: "Воображаемая ситуация сейчас" },
+  { ru: "Если бы я был президентом, я бы изменил налоговую систему.", en: "If I were president, I would change the tax system.", type: "2", hint: "Гипотетическая роль" },
+  { ru: "Если бы у нас был большой сад, мы бы выращивали овощи.", en: "If we had a big garden, we would grow vegetables.", type: "2", hint: "Нереальное условие" },
+  { ru: "Если бы он знал правду, он бы не поступил так.", en: "If he knew the truth, he wouldn't act like that.", type: "2", hint: "Гипотетическое знание сейчас" },
+  { ru: "Если бы у компании было больше инвестиций, она бы развивалась быстрее.", en: "If the company had more investment, it would grow faster.", type: "2", hint: "Воображаемый бизнес-сценарий" },
+  { ru: "Если бы я умел рисовать, я бы стал художником.", en: "If I could draw, I would become an artist.", type: "2", hint: "Нереальный талант" },
+  { ru: "Если бы ты слушал меня, не оказался бы в такой ситуации.", en: "If you listened to me, you wouldn't be in this situation.", type: "2", hint: "Упрёк в настоящем" },
+  { ru: "Если бы у меня не было аллергии, я бы завёл собаку.", en: "If I didn't have allergies, I would get a dog.", type: "2", hint: "Нереальное ограничение" },
+  { ru: "Если бы самолёты летали медленнее, путешествия были бы дешевле.", en: "If planes flew more slowly, travel would be cheaper.", type: "2", hint: "Гипотетическое изменение реальности" },
+  { ru: "Если бы я жил в другом городе, всё в моей жизни было бы иначе.", en: "If I lived in a different city, everything in my life would be different.", type: "2", hint: "Воображаемая жизнь" },
+  { ru: "Если бы она не боялась высоты, она бы занялась скалолазанием.", en: "If she weren't afraid of heights, she would take up rock climbing.", type: "2", hint: "Нереальная черта характера" },
+
+  // THIRD (3) — unreal past / regret
+  { ru: "Если бы я тогда взял зонт, я бы не промок.", en: "If I had taken an umbrella, I wouldn't have got wet.", type: "3", hint: "Сожаление о прошлом" },
+  { ru: "Если бы она уехала раньше, она бы не попала в пробку.", en: "If she had left earlier, she wouldn't have got stuck in traffic.", type: "3", hint: "Нереальное прошлое" },
+  { ru: "Если бы он не бросил университет, жизнь сложилась бы иначе.", en: "If he hadn't dropped out of university, his life would have turned out differently.", type: "3", hint: "Нереализованный путь" },
+  { ru: "Если бы я вложил деньги в эту компанию тогда, я бы разбогател.", en: "If I had invested in that company back then, I would have become rich.", type: "3", hint: "Упущенная возможность" },
+  { ru: "Если бы они не опоздали на встречу, сделку бы подписали.", en: "If they hadn't been late for the meeting, the deal would have been signed.", type: "3", hint: "Последствие прошлой ошибки" },
+  { ru: "Если бы я знал об этом раньше, я бы предупредил тебя.", en: "If I had known about this earlier, I would have warned you.", type: "3", hint: "Упущенное знание" },
+  { ru: "Если бы она приняла это предложение о работе, сейчас работала бы в Лондоне.", en: "If she had accepted that job offer, she would have been working in London now.", type: "3", hint: "Нереализованная карьера" },
+  { ru: "Если бы мы не забронировали билеты заранее, мы бы не попали на концерт.", en: "If we hadn't booked the tickets in advance, we wouldn't have got into the concert.", type: "3", hint: "Хорошее решение в прошлом" },
+  { ru: "Если бы водитель не заснул за рулём, аварии бы не случилось.", en: "If the driver hadn't fallen asleep at the wheel, the accident wouldn't have happened.", type: "3", hint: "Причина прошлого события" },
+  { ru: "Если бы он прочитал договор внимательнее, он бы заметил ошибку.", en: "If he had read the contract more carefully, he would have noticed the mistake.", type: "3", hint: "Сожаление о невнимательности" },
+  { ru: "Если бы она не забыла зарядное устройство, телефон бы не разрядился.", en: "If she hadn't forgotten her charger, her phone wouldn't have died.", type: "3", hint: "Мелкое сожаление" },
+  { ru: "Если бы они вовремя обратились к врачу, болезнь удалось бы вылечить.", en: "If they had seen a doctor in time, the illness could have been treated.", type: "3", hint: "Серьёзное сожаление" },
+
+  // MIXED — past cause → present result
+  { ru: "Если бы я выбрал другую профессию, сейчас занимался бы совсем другим делом.", en: "If I had chosen a different profession, I would be doing something completely different now.", type: "mixed", hint: "Прошлый выбор → нынешняя жизнь" },
+  { ru: "Если бы он не эмигрировал, сейчас всё ещё жил бы здесь.", en: "If he hadn't emigrated, he would still be living here now.", type: "mixed", hint: "Прошлое решение → текущее место жизни" },
+  { ru: "Если бы она получила ту стипендию, сейчас работала бы в лучшей компании.", en: "If she had received that scholarship, she would be working at a better company now.", type: "mixed", hint: "Упущенная возможность → текущая карьера" },
+  { ru: "Если бы я не бросил курить пять лет назад, сейчас чувствовал бы себя намного хуже.", en: "If I hadn't stopped smoking five years ago, I would be feeling much worse now.", type: "mixed", hint: "Прошлое действие → текущее здоровье" },
+  { ru: "Если бы они не продали тот дом, сейчас у них было бы место для всей семьи.", en: "If they hadn't sold that house, they would have a place for the whole family now.", type: "mixed", hint: "Прошлая продажа → текущая ситуация" },
+
+  // More FIRST
+  { ru: "Если ты сдашь экзамен, тебе не придётся проходить курс заново.", en: "If you pass the exam, you won't have to retake the course.", type: "1", hint: "Реальное будущее следствие" },
+  { ru: "Если погода будет хорошей, мы пойдём на прогулку после обеда.", en: "If the weather is good, we will go for a walk after lunch.", type: "1", hint: "Конкретный план" },
+  { ru: "Если ты не будешь есть сладкое, кожа станет чище.", en: "If you stop eating sweets, your skin will become clearer.", type: "1", hint: "Совет с реальным результатом" },
+  { ru: "Если она не ответит до вечера, я напишу ей ещё раз.", en: "If she doesn't reply by evening, I will write to her again.", type: "1", hint: "Условие и действие" },
+  { ru: "Если ты не будешь делать резервные копии, потеряешь данные.", en: "If you don't back up your files, you will lose your data.", type: "1", hint: "Технический совет" },
+
+  // More SECOND
+  { ru: "Если бы я не устал так сильно, я бы пошёл с вами в кино.", en: "If I weren't so tired, I would go to the cinema with you.", type: "2", hint: "Нынешнее ограничение" },
+  { ru: "Если бы у меня было своё кафе, я бы сделал его с живой музыкой.", en: "If I had my own café, I would have live music in it.", type: "2", hint: "Воображаемый бизнес" },
+  { ru: "Если бы ты позвонил заранее, я бы приготовил ужин.", en: "If you called in advance, I would cook dinner.", type: "2", hint: "Нереальный упрёк" },
+  { ru: "Что бы ты сделал, если бы выиграл миллион в лотерею?", en: "What would you do if you won a million in the lottery?", type: "2", hint: "Классический гипотетический вопрос" },
+  { ru: "Если бы люди меньше пользовались машинами, воздух был бы чище.", en: "If people used cars less, the air would be cleaner.", type: "2", hint: "Глобальная гипотеза" },
+
+  // More THIRD
+  { ru: "Если бы он извинился тогда, всё сложилось бы по-другому.", en: "If he had apologised then, everything would have turned out differently.", type: "3", hint: "Прошлое упущение" },
+  { ru: "Если бы мы не взяли с собой карту, мы бы заблудились в горах.", en: "If we hadn't taken a map, we would have got lost in the mountains.", type: "3", hint: "Хорошая подготовка в прошлом" },
+  { ru: "Если бы команда не допустила ошибки в финале, они бы выиграли чемпионат.", en: "If the team hadn't made a mistake in the final, they would have won the championship.", type: "3", hint: "Спортивный результат прошлого" },
+  { ru: "Если бы она предупредила меня заранее, я бы не пришёл на встречу зря.", en: "If she had warned me in advance, I wouldn't have come to the meeting for nothing.", type: "3", hint: "Напрасные усилия" },
+  { ru: "Если бы правительство приняло закон раньше, экономического кризиса удалось бы избежать.", en: "If the government had passed the law earlier, the economic crisis could have been avoided.", type: "3", hint: "Историческое сожаление" },
+
+  // More ZERO
+  { ru: "Если дети много времени проводят перед экраном, у них ухудшается зрение.", en: "If children spend too much time in front of screens, their eyesight gets worse.", type: "0", hint: "Медицинский факт" },
+  { ru: "Если температура падает ниже нуля, вода замерзает.", en: "If the temperature drops below zero, water freezes.", type: "0", hint: "Физика" },
+  { ru: "Если растению не хватает света, оно начинает вянуть.", en: "If a plant doesn't get enough light, it starts to wilt.", type: "0", hint: "Биология" },
+  { ru: "Если не платить налоги вовремя, начисляются штрафы.", en: "If you don't pay taxes on time, fines are charged.", type: "0", hint: "Правовой факт" },
+  { ru: "Если ты говоришь правду, жить намного проще.", en: "If you tell the truth, life is much easier.", type: "0", hint: "Жизненная мудрость" },
+
+  // More MIXED
+  { ru: "Если бы он инвестировал в биткоин в 2010 году, сейчас был бы миллиардером.", en: "If he had invested in Bitcoin in 2010, he would be a billionaire now.", type: "mixed", hint: "Историческое решение → текущее состояние" },
+  { ru: "Если бы она не сломала ногу на тренировке, сейчас выступала бы на Олимпиаде.", en: "If she hadn't broken her leg at training, she would be competing at the Olympics now.", type: "mixed", hint: "Прошлая травма → текущая карьера" },
+  { ru: "Если бы он не бросил учёбу, сейчас занимал бы более высокую должность.", en: "If he hadn't dropped out of college, he would be holding a higher position now.", type: "mixed", hint: "Образование → карьера" },
+
+  // Mix of all types — varied scenarios
+  { ru: "Если нажать кнопку сохранения, файл записывается автоматически.", en: "If you press the save button, the file is saved automatically.", type: "0", hint: "Техническая функция" },
+  { ru: "Если ты пришлёшь мне черновик сегодня, я дам обратную связь до пятницы.", en: "If you send me the draft today, I will give you feedback by Friday.", type: "1", hint: "Реальный рабочий договор" },
+  { ru: "Если бы он был немного смелее, он бы давно уже признался ей в любви.", en: "If he were a little braver, he would have confessed his love to her long ago.", type: "2", hint: "Нынешняя черта → нереализованное действие" },
+  { ru: "Если бы я не потерял паспорт, мы бы успели на рейс.", en: "If I hadn't lost my passport, we would have made the flight.", type: "3", hint: "Прошлая потеря → пропущенный рейс" },
+  { ru: "Если бы она поступила в другой университет, сейчас жила бы в другой стране.", en: "If she had enrolled at a different university, she would be living in a different country now.", type: "mixed", hint: "Прошлый выбор → текущее место жизни" },
+  { ru: "Если в коде есть ошибка, программа выдаёт неверный результат.", en: "If there is a bug in the code, the program gives an incorrect result.", type: "0", hint: "Технический факт" },
+  { ru: "Если ты поешь перед тренировкой слишком много, тебе будет плохо.", en: "If you eat too much before a workout, you will feel sick.", type: "1", hint: "Совет о здоровье" },
+  { ru: "Если бы у нас было больше сотрудников, мы бы закончили проект вовремя.", en: "If we had more employees, we would finish the project on time.", type: "2", hint: "Нереальный ресурс" },
+  { ru: "Если бы мы не уехали раньше, мы бы попали под ливень.", en: "If we hadn't left early, we would have got caught in the downpour.", type: "3", hint: "Хорошее решение в прошлом" },
+  { ru: "Если бы он не переехал в деревню, сейчас работал бы в крупной компании.", en: "If he hadn't moved to the countryside, he would be working for a big company now.", type: "mixed", hint: "Выбор образа жизни → карьера" },
+  { ru: "Если я не выхожу на прогулку хотя бы раз в день, я чувствую себя разбитым.", en: "If I don't go for a walk at least once a day, I feel drained.", type: "0", hint: "Личная привычка" },
+  { ru: "Если ты придёшь на собеседование без резюме, тебя вряд ли возьмут.", en: "If you come to the interview without a CV, they probably won't hire you.", type: "1", hint: "Карьерный совет" },
+  { ru: "Если бы я мог остановить время, я бы провёл больше часов с семьёй.", en: "If I could stop time, I would spend more hours with my family.", type: "2", hint: "Магическая гипотеза" },
+  { ru: "Если бы менеджер вовремя заметил проблему, кризис удалось бы предотвратить.", en: "If the manager had noticed the problem in time, the crisis could have been prevented.", type: "3", hint: "Профессиональный провал прошлого" },
+  { ru: "Если бы она не начала заниматься йогой два года назад, сейчас не чувствовала бы себя так хорошо.", en: "If she hadn't started doing yoga two years ago, she wouldn't be feeling so good now.", type: "mixed", hint: "Прошлая привычка → текущее самочувствие" },
+  { ru: "Если ты регулярно делаешь резервные копии, ты никогда не теряешь важные данные.", en: "If you back up your data regularly, you never lose important files.", type: "0", hint: "IT-совет как правило" },
+  { ru: "Если он не свяжется с нами до понедельника, мы отменим заказ.", en: "If he doesn't get in touch with us by Monday, we will cancel the order.", type: "1", hint: "Деловой ультиматум" },
+  { ru: "Если бы у неё было больше уверенности в себе, она бы давно уже выступала публично.", en: "If she had more self-confidence, she would have been speaking in public long ago.", type: "2", hint: "Нынешний барьер → нереализованный потенциал" },
+  { ru: "Если бы он не проигнорировал симптомы, врачи поставили бы правильный диагноз раньше.", en: "If he hadn't ignored the symptoms, the doctors would have made the correct diagnosis sooner.", type: "3", hint: "Медицинское сожаление прошлого" },
+  { ru: "Если бы они наняли нужного специалиста в начале проекта, сейчас не было бы стольких проблем.", en: "If they had hired the right specialist at the start of the project, there wouldn't be so many problems now.", type: "mixed", hint: "Ошибка найма → текущий хаос" },
+];
+
+// Shuffle helper
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const LABELS = {
+  "0": "Нулевой",
+  "1": "Первый",
+  "2": "Второй",
+  "3": "Третий",
+  "mixed": "Смешанный"
+};
+
+const EXPLANATIONS = {
+  "0": "Нулевой кондишнл: <strong>if + Present Simple → Present Simple</strong>. Всеобщие истины, факты, привычки.",
+  "1": "Первый кондишнл: <strong>if + Present Simple → will + инфинитив</strong>. Реальные будущие события.",
+  "2": "Второй кондишнл: <strong>if + Past Simple → would + инфинитив</strong>. Нереальное/маловероятное настоящее.",
+  "3": "Третий кондишнл: <strong>if + Past Perfect → would have + причастие</strong>. Нереальное прошлое, сожаления.",
+  "mixed": "Смешанный кондишнл: <strong>if + Past Perfect → would + инфинитив</strong>. Прошлое условие — следствие в настоящем."
+};
+
+let questions = [];
+let current = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let answered = false;
+
+function init() {
+  // Take exactly 100 — repeat if needed
+  const pool = shuffle(SENTENCES);
+  questions = [];
+  while (questions.length < 100) {
+    questions.push(...shuffle(pool));
+  }
+  questions = questions.slice(0, 100);
+  current = 0; correctCount = 0; wrongCount = 0; answered = false;
+
+  // Build score strip
+  const strip = document.getElementById('score-strip');
+  strip.innerHTML = '';
+  for (let i = 0; i < 100; i++) {
+    const d = document.createElement('div');
+    d.className = 'score-dot';
+    d.id = `dot-${i}`;
+    strip.appendChild(d);
+  }
+
+  document.getElementById('quiz-card').style.display = '';
+  document.getElementById('finish-screen').classList.remove('show');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  document.getElementById('q-number').textContent = `Предложение ${current + 1} из 100`;
+  document.getElementById('qnum').textContent = current + 1;
+  document.getElementById('correct-count').textContent = correctCount;
+  document.getElementById('wrong-count').textContent = wrongCount;
+  document.getElementById('sentence').textContent = q.ru;
+  document.getElementById('hint').textContent = q.hint;
+  document.getElementById('progress-fill').style.width = `${current}%`;
+
+  // Reset buttons
+  document.querySelectorAll('.opt-btn').forEach(b => {
+    b.disabled = false;
+    b.className = 'opt-btn';
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.innerHTML = '';
+
+  const nb = document.getElementById('next-btn');
+  nb.className = 'next-btn';
+}
+
+function answer(type) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const correct = q.type === type;
+
+  // Disable all
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+
+  const chosen = document.querySelector(`.opt-btn[data-type="${type}"]`);
+  const correctBtn = document.querySelector(`.opt-btn[data-type="${q.type}"]`);
+
+  if (correct) {
+    correctCount++;
+    chosen.classList.add('correct');
+    showFeedback(true, q);
+    document.getElementById(`dot-${current}`).classList.add('ok');
+  } else {
+    wrongCount++;
+    chosen.classList.add('wrong');
+    correctBtn.classList.add('highlight-correct');
+    showFeedback(false, q);
+    document.getElementById(`dot-${current}`).classList.add('fail');
+  }
+
+  document.getElementById('correct-count').textContent = correctCount;
+  document.getElementById('wrong-count').textContent = wrongCount;
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function showFeedback(ok, q) {
+  const fb = document.getElementById('feedback');
+  if (ok) {
+    fb.className = 'feedback show ok';
+    fb.innerHTML = `✅ <strong>Правильно!</strong> ${EXPLANATIONS[q.type]}<br><em style="font-size:12px;opacity:.8">${q.en}</em>`;
+  } else {
+    fb.className = 'feedback show bad';
+    fb.innerHTML = `❌ <strong>Правильный ответ: ${LABELS[q.type]}.</strong><br>${EXPLANATIONS[q.type]}<br><em style="font-size:12px;opacity:.8">${q.en}</em>`;
+  }
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= 100) {
+    showFinish();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showFinish() {
+  document.getElementById('quiz-card').style.display = 'none';
+  const pct = Math.round((correctCount / 100) * 100);
+  const passed = pct >= 90;
+
+  document.getElementById('finish-emoji').textContent = passed ? '🏆' : '💪';
+  document.getElementById('finish-score').innerHTML = `<span>${pct}</span>%`;
+  document.getElementById('finish-title').textContent = passed ? 'Цель достигнута!' : 'Продолжайте практиковаться!';
+  document.getElementById('finish-desc').innerHTML = passed
+    ? `Вы правильно ответили на <strong>${correctCount} из 100</strong> предложений. Отличный результат — можно переходить к уровню C1!`
+    : `Вы правильно ответили на <strong>${correctCount} из 100</strong> предложений. Для успешного прохождения нужно ≥90. Попробуйте ещё раз!`;
+
+  document.getElementById('finish-screen').classList.add('show');
+  document.getElementById('progress-fill').style.width = '100%';
+}
+
+function restart() {
+  init();
+}
+
+init();
+</script>
+</body>
+</html>
